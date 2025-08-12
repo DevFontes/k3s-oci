@@ -167,6 +167,45 @@ oracle-k3s-ha/
     └── worker.yaml.tpl     # Template para workers
 ```
 
+## 🔄 Histórico de Versões
+
+### v1.32.0+k3s1 (Atual)
+**Por que regredir da v1.33.3+k3s1?**
+
+A versão K3s 1.33.3+k3s1 implementou o **"Alocador aprimorado de IPs de serviço"** (Enhanced Service IP Allocator) que introduziu mudanças significativas na forma como os IPs dos Services são alocados e gerenciados. Essa mudança causou:
+
+- **Conflitos de DNS**: CoreDNS não conseguia resolver nomes de services corretamente
+- **Problemas de conectividade**: Pods em nós diferentes não conseguiam se comunicar
+- **Instabilidade de rede**: Flannel CNI apresentando falhas intermitentes
+
+**Correções implementadas na v1.32.0+k3s1:**
+
+✅ **Configuração de rede centralizada** no arquivo `/etc/rancher/k3s/config.yaml`
+✅ **Flannel backend**: Migrado de `vxlan` para `host-gw` (mais estável para DNS)
+✅ **CIDRs explícitos**: `cluster-cidr: 10.42.0.0/16` e `service-cidr: 10.43.0.0/16`
+✅ **DNS otimizado**: `cluster-dns: 10.43.0.10` configurado explicitamente
+✅ **Segurança aprimorada**: Admission controllers, encryption e cipher suites
+✅ **Firewall otimizado**: Portas específicas para `host-gw` ao invés de VXLAN
+
+### Configuração de Rede Otimizada
+
+```yaml
+# /etc/rancher/k3s/config.yaml
+cluster-cidr: 10.42.0.0/16          # Range de IPs dos pods
+service-cidr: 10.43.0.0/16          # Range de IPs dos services  
+flannel-backend: host-gw             # Backend mais confiável
+disable-cloud-controller: false      # Integração com Oracle Cloud
+disable-network-policy: false       # Network policies habilitadas
+protect-kernel-defaults: true       # Hardening de segurança
+secrets-encryption: true            # Criptografia de secrets
+```
+
+**Benefícios da configuração atual:**
+- 🚀 **DNS confiável**: Resolução de nomes sem timeouts
+- 🔒 **Mais seguro**: Admission plugins e criptografia habilitada
+- ⚡ **Melhor performance**: host-gw elimina overhead do VXLAN
+- 🛡️ **Compatibilidade**: Funciona consistentemente com Oracle Cloud
+
 ## 🔧 Variáveis Importantes
 
 | Variável | Descrição | Exemplo | Obrigatório |

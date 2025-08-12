@@ -33,8 +33,14 @@ resource "null_resource" "get_k3s_token" {
 
   provisioner "remote-exec" {
     inline = [
+      "echo 'Aguardando K3s server estar completamente operacional...'",
       "for i in {1..60}; do sudo test -s /var/lib/rancher/k3s/server/node-token && echo 'Token encontrado!' && break || (echo 'Aguardando token...'; sleep 10); done",
-      "sleep 10",
+      "echo 'Aguardando K3s API estar respondendo...'",
+      "for i in {1..30}; do curl -k -s https://127.0.0.1:6443/ping && echo 'K3s API ready!' && break || (echo 'Aguardando API...'; sleep 10); done",
+      "echo 'Aguardando serviço K3s estar active...'",
+      "for i in {1..30}; do sudo systemctl is-active --quiet k3s && echo 'K3s service active!' && break || (echo 'Aguardando service active...'; sleep 10); done",
+      "echo 'Aguardando CoreDNS estar funcionando...'",
+      "sleep 30",
       "sudo cat /var/lib/rancher/k3s/server/node-token > /tmp/node-token"
     ]
   }
@@ -79,8 +85,9 @@ resource "null_resource" "get_kubeconfig" {
     EOT
   }
 
+  # Limpar conteúdo do node-token mantendo arquivo para reutilização
   provisioner "local-exec" {
-    command = "rm -f ./node-token"
+    command = "echo '' > ./node-token"
   }
 }
 
@@ -89,6 +96,7 @@ data "template_file" "server_cloud_init" {
   vars = {
     k3s_api_dns = var.k3s_api_dns
     domain      = var.domain
+    server_ip   = "0.0.0.0"  # Placeholder, será substituído por IP real
   }
 }
 
@@ -100,7 +108,7 @@ data "template_file" "join_cloud_init" {
     server_ip   = oci_core_instance.k3s_server.private_ip
     k3s_api_dns = var.k3s_api_dns
     domain      = var.domain
-    join_delay  = count.index * 60  # 0s, 60s, 120s delay
+    join_delay  = (count.index + 1) * 120 # 120s, 240s, 360s delay
   }
 }
 

@@ -36,6 +36,7 @@ resource "oci_core_subnet" "public_subnet" {
   dns_label                  = "k3s"
 }
 
+
 # resource "oci_core_network_security_group" "nsg" {
 #   compartment_id = var.compartment_id
 #   vcn_id         = oci_core_vcn.main.id
